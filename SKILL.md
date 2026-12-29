@@ -16,9 +16,10 @@ node $B check <project>      # problems, costs, approvals, open comments (free)
 Pictures need one key: `GEMINI_API_KEY` for Nano Banana 3 (default, about $0.04 a picture) or `OPENAI_API_KEY` for GPT Image 2.5 (`"image_model": "gpt-image-2.5"`). Put it in the environment or in `.env` next to `board.mjs`. Never print a key.
 
 ## 1. Idea → script and dialogue
+If the project folder has an `EDIT-DOCTRINE.md` (from the `edit-director` skill's plan mode), read it first and build from it: its shot list becomes the scenes (one scene per shot), its ending and device are fixed, and its beats give each scene's `main_idea`. Don't ask again what it already answers.
 Ask in one message only what you can't work out: what the video must make people feel or do, where it runs (sets the shape: 9:16 reels, 16:9 YouTube), length, spoken language, what must appear (a real product, logo, a person's photo), and the video model if they care.
 Offer two or three one-line ideas and let the user pick. Test each: one clear turn, understandable with the sound off, every scene changes something.
-Write the `script` (all scenes, with the dialogue lines). Dialogue rules: at most about 8 words a line, one speaker at a time, name the speaker, language and delivery: `Dana (English, warm): "Just in time."`.
+Write the `script` (all scenes, with the dialogue lines and the narration). Dialogue rules: at most about 8 words a line, one speaker at a time, name the speaker, language and delivery: `Dana (English, warm): "Just in time."`.
 
 ## 2. project.json
 ```json
@@ -46,6 +47,8 @@ Write the `script` (all scenes, with the dialogue lines). Dialogue rules: at mos
 - A `look` is fixed facts only (age, build, hair, clothes, materials, colours). No mood, no action.
 - `uses` is in order and becomes `@Image1`, `@Image2` in the video prompt. 5 or fewer.
 - `main_idea`: what this scene must do, in one line. Required.
+- `dialogue`: words spoken **on camera** (lip-synced by the video model; it makes Happy Wan the recommended model).
+- `narration` (optional): voice-over for this scene, not lip-synced. It shows on the board with its own Comment button and goes into `handoff.json` for the voice skill (`ai-voice-audio`). Keep it to about 2.5 words a second of the scene.
 - `end_picture` (optional): a last frame file; it makes Kling 4.5 the recommended model.
 
 ## 3. Reference bank, then approval 1
@@ -63,9 +66,9 @@ Only the user approves. If a bank picture or look changes later, the approval st
 
 | Scene | Model | Prompt skill |
 |---|---|---|
-| Cinematic, product, action, camera moves | `seedance-2.6` (draft: `seedance-2.6-flash`) | `seedance-prompt-engineer` |
+| Cinematic, product, action, camera moves | `seedance-2.6` (draft: `seedance-2.6-flash`) | `seedance` |
 | Someone speaks, dialogue, long one-take (up to 45 s) | `happy-wan` | `happy-wan` |
-| First frame to last frame, anime | `kling-4.5` | `kling-4-5` |
+| First frame to last frame, anime | `kling-4.5` | `kling` |
 
 If the user named a model, use it. Write each `video_prompt` with that model's skill open (it decides order, length and limits). If the skill isn't installed, use the short rules: the scene picture is the first frame, so describe **only what moves**, the camera and the sound; time ranges `0-3s: ...`; refer to bank items as `@Image1`...; dialogue as `Name (language, delivery): "line"`; sound on its own line.
 
@@ -75,7 +78,7 @@ node $B serve <project>      # writes board/index.html and serves it on http://1
 ```
 Run it in the background and give the user the address. For every scene the board shows the bank pictures used, the scene picture, the main idea, the dialogue and the video prompt, plus the script and the bank. **Every block has a Comment button**; comments are saved right away to `<project>/comments.json`. Opened as a plain file, the page says comments are off and asks for the server.
 Look at the board yourself before sharing it (a screenshot, also at a narrow width).
-- Read comments: `node $B comments <project>` (or read `comments.json`). Each has `scene`/`asset`, `field` (`script`, `asset`, `refs`, `image`, `dialogue`, `idea`, `prompt`) and `text`.
+- Read comments: `node $B comments <project>` (or read `comments.json`). Each has `scene`/`asset`, `field` (`script`, `asset`, `refs`, `image`, `dialogue`, `narration`, `idea`, `prompt`) and `text`.
 - Fix what they ask (edit project.json, redo pictures), then `node $B resolve <project> <id> "what changed"`. The board refreshes every 15 s and shows it as done.
 - Give the total estimate (bottom of the board) and wait for a clear yes. Approval 2 is refused while comments are open:
 ```bash
@@ -83,11 +86,11 @@ node $B approve <project> video "what the user said"
 ```
 
 ## 7. Hand-off to video
-`node $B handoff <project>` writes `<project>/handoff.json` and `prompts/<scene>.txt`: per scene the model, its skill and whether it's installed, seconds, resolution, aspect, start image (the scene picture), references with their `@Image` tags, prompt file and an estimate.
-Then open the installed model skill (or `fal-ai-video-generation`, the pack's front door, which runs any model) and go scene by scene: the video skill shows the live price, render **scene 1 alone first** as a cheap draft, then the rest. If the total goes above what was approved, stop and ask. Clips go to `<project>/clips/<scene id>.mp4`.
+`node $B handoff <project>` writes `<project>/handoff.json` and `prompts/<scene>.txt`: per scene the narration and dialogue, the model, its skill and whether it's installed, seconds, resolution, aspect, start image (the scene picture), references with their `@Image` tags, prompt file and an estimate.
+Then open the installed model skill (or `fal-ai-video-generation`, the pack's front door, which runs any model) and go scene by scene: the video skill shows the live price, render **scene 1 alone first** as a cheap draft, then the rest. If the total goes above what was approved, stop and ask. Clips go to `<project>/clips/<scene id>.mp4`. Narration: hand the scenes' `narration` lines to the voice skill (`ai-voice-audio`), one file with word timings, then cut the clips to it (the `edit-director` skill's assemble and critique modes).
 
 ## Prices (planning only)
-Pictures: about $0.04 each with Nano Banana 3, $0.06 with GPT Image 2.5. Video, cheapest provider, per second: Seedance 2.6 720p ~$0.24, 2.6 Flash ~$0.08, Happy Wan 480p/720p/1080p $0.05/$0.10/$0.20, Kling 4.5 480p ~$0.05, 1080p ~$0.20. The video skill quotes the real price before anything is paid.
+Pictures: about $0.04 each with Nano Banana 3, $0.06 with GPT Image 2.5. Video, cheapest provider, per second: Seedance 2.6 720p ~$0.27, 1080p ~$0.69, 2.6 Flash ~$0.08, Happy Wan 480p/720p/1080p $0.05/$0.10/$0.20, Kling 4.5 480p ~$0.07, 1080p ~$0.25. The video skill quotes the real price before anything is paid.
 
 ## Troubleshooting
 | Problem | Fix |

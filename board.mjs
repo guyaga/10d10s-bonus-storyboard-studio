@@ -45,14 +45,14 @@ for (const f of [path.join(HERE, ".env"), path.join(dir, ".env")]) {
   }
 }
 
-// ---------- video models: list price per second, cheapest provider, checked 29.12.2026 ----------
+// ---------- video models: list price per second, cheapest provider, live Pika/fal quotes, 29.12.2026 ----------
 // The video skill shows the live price before anything is paid; these are for planning.
 const VIDEO = {
-  "seedance-2.6": { skill: "seedance-prompt-engineer", min: 4, max: 30, price: { "720p": 0.244, "1080p": 0.6 }, good: "cinematic and product shots, action, camera moves" },
-  "seedance-2.6-flash": { skill: "seedance-prompt-engineer", min: 4, max: 30, price: { "720p": 0.081, "1080p": 0.16 }, good: "cheap Seedance drafts" },
-  "seedance-2.5": { skill: "seedance-prompt-engineer", min: 4, max: 30, price: { "480p": 0.1, "720p": 0.23, "1080p": 0.56 }, good: "480p Seedance drafts" },
+  "seedance-2.6": { skill: "seedance", min: 4, max: 30, price: { "720p": 0.27, "1080p": 0.69 }, good: "cinematic and product shots, action, camera moves" },
+  "seedance-2.6-flash": { skill: "seedance", min: 4, max: 30, price: { "720p": 0.081, "1080p": 0.16 }, good: "cheap Seedance drafts" },
+  "seedance-2.5": { skill: "seedance", min: 4, max: 30, price: { "480p": 0.1, "720p": 0.23, "1080p": 0.56 }, good: "480p Seedance drafts" },
   "happy-wan": { skill: "happy-wan", min: 2, max: 45, price: { "480p": 0.05, "720p": 0.1, "1080p": 0.2 }, good: "people talking, dialogue, long takes" },
-  "kling-4.5": { skill: "kling-4-5", min: 3, max: 45, price: { "480p": 0.049, "1080p": 0.197 }, good: "first frame to last frame, anime" },
+  "kling-4.5": { skill: "kling", min: 3, max: 45, price: { "480p": 0.07, "1080p": 0.25 }, good: "first frame to last frame, anime" },
 };
 const IMAGE_COST = { "nano-banana-3": 0.04, "gpt-image-2.5": 0.06 }; // rough, per picture at the sizes used here
 const imageModel = P.image_model || "nano-banana-3", res = P.resolution || "720p", aspect = P.aspect || "16:9";
@@ -106,7 +106,7 @@ function problems() {
 const stamp = (f) => (fs.existsSync(f) ? crypto.createHash("sha1").update(fs.readFileSync(f)).digest("hex").slice(0, 12) : "missing");
 const seen = {
   bank: () => assets.map((a) => `${a.id}:${a.look || ""}:${stamp(assetFile(a))}`).join("|"),
-  video: () => res + scenes.map((s) => `${s.id}:${s.seconds}:${modelOf(s)}:${s.video_prompt}:${s.dialogue || ""}:${stamp(pic("scene", s.id))}`).join("|"),
+  video: () => res + scenes.map((s) => `${s.id}:${s.seconds}:${modelOf(s)}:${s.video_prompt}:${s.dialogue || ""}:${s.narration || ""}:${stamp(pic("scene", s.id))}`).join("|"),
 };
 const approved = (what) => P.approved?.[what] && P.approved[what].seen === seen[what]();
 
@@ -114,7 +114,7 @@ const approved = (what) => P.approved?.[what] && P.approved[what].seen === seen[
 const commentsFile = path.join(dir, "comments.json");
 const loadComments = () => (fs.existsSync(commentsFile) ? JSON.parse(fs.readFileSync(commentsFile, "utf8")) : []);
 const saveComments = (c) => { const tmp = `${commentsFile}.tmp`; fs.writeFileSync(tmp, JSON.stringify(c, null, 2)); fs.renameSync(tmp, commentsFile); };
-const FIELDS = ["script", "asset", "refs", "image", "dialogue", "idea", "prompt"];
+const FIELDS = ["script", "asset", "refs", "image", "dialogue", "narration", "idea", "prompt"];
 
 // ---------- pictures ----------
 const STYLE = P.style ? ` Look: ${P.style}` : "";
@@ -219,7 +219,7 @@ img,.none{display:block;width:100%;background:#e9e9e6;border-radius:4px}.none{di
 .box{background:#fff;border:1px solid #e1e1dc;border-radius:6px;padding:10px 12px;margin-bottom:12px}.bh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.lb{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#5c5c5c}
 .cb{font:inherit;font-size:13px;border:1px solid #151515;background:#fff;border-radius:999px;padding:2px 12px;cursor:pointer}.cb:hover{background:#151515;color:#fff}
 .refs{display:flex;gap:10px;flex-wrap:wrap}.refs figure{margin:0;width:96px;font-size:12px;line-height:1.3}.refs img,.refs .none{height:68px;object-fit:cover;min-height:0}
-pre{white-space:pre-wrap;font:14px/1.5 Consolas,monospace;background:#f4f4f2;padding:10px;margin:0;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;unicode-bidi:plaintext;font:14px/1.5 Consolas,monospace;background:#f4f4f2;padding:10px;margin:0;overflow-wrap:anywhere}
 .cl{margin:8px 0 0;padding:0;list-style:none}.cl li{font-size:14px;background:#fff6d6;border-left:3px solid #e0a800;padding:6px 8px;margin-top:6px}.cl li.resolved{background:#eef6ee;border-color:#4c9a4c;color:#444}.cl small{color:#5c5c5c;display:block}
 form.cf{margin-top:8px}form.cf textarea{width:100%;min-height:70px;font:inherit;padding:6px}form.cf button{margin-top:4px}
 .t{border-top:2px solid #151515;padding-top:14px;font-size:19px}@media(max-width:780px){.s{grid-template-columns:minmax(0,1fr)}h1{font-size:28px}}
@@ -232,7 +232,8 @@ ${box(s.id, "", "image", "Scene picture", im(`scene:${s.id}`, s.picture))}
 ${box(s.id, "", "refs", "Bank pictures used (in order: @Image1, @Image2...)", `<div class="refs">${s.uses.map((u, n) => `<figure>${im(u, byId[u].name || u)}<figcaption dir="auto">@Image${n + 1} ${e(byId[u].name || u)}</figcaption></figure>`).join("")}</div>`)}
 </div><div><div class="bh"><h3 dir="auto">${i + 1}. ${e(s.title || s.id)}</h3><span class="m">${s.seconds} s, ${e(modelOf(s))} ${e(pr.res)}, about ${usd(pr.usd)}</span></div>
 ${box(s.id, "", "idea", "Main idea", `<p dir="auto">${e(s.main_idea || "")}</p>`)}
-${box(s.id, "", "dialogue", "Dialogue", `<p dir="auto">${e(s.dialogue || "(no dialogue)")}</p>`)}
+${box(s.id, "", "dialogue", "Dialogue (spoken on camera)", `<p dir="auto">${e(s.dialogue || "(no dialogue)")}</p>`)}
+${P.narration_voice || scenes.some((x) => x.narration) ? box(s.id, "", "narration", "Narration (voice-over, made with the voice skill)", `<p dir="auto">${e(s.narration || "(no narration)")}</p>`) : ""}
 ${box(s.id, "", "prompt", `Video prompt (${e(modelOf(s))})`, `<pre dir="auto">${e(s.video_prompt || "Not written yet")}</pre>`)}
 </div></section>`; }).join("")}
 <p class="t">Estimated video cost, one take of each scene: <b>${usd(total)}</b>. The video skill shows the exact price before anything is paid.</p></main>
@@ -374,7 +375,7 @@ if (step === "check") {
     fs.writeFileSync(promptFile, s.video_prompt);
     const m = modelOf(s), skill = VIDEO[m].skill;
     return { id: s.id, title: s.title || s.id, model: m, skill, skill_installed: fs.existsSync(path.join(SKILLS, skill, "SKILL.md")), seconds: s.seconds, resolution: priceOf(s).res, aspect,
-      start_image: pic("scene", s.id), end_image: s.end_picture ? path.resolve(dir, s.end_picture) : null,
+      narration: s.narration || "", dialogue: s.dialogue || "", start_image: pic("scene", s.id), end_image: s.end_picture ? path.resolve(dir, s.end_picture) : null,
       references: s.uses.map((u, i) => ({ tag: `@Image${i + 1}`, id: u, file: assetFile(byId[u]) })), prompt_file: promptFile, estimate_usd: Number(priceOf(s).usd.toFixed(2)) };
   });
   const h = { title: P.title, approved: { said: P.approved.video.said, at: P.approved.video.at }, total_estimate_usd: Number(items.reduce((n, x) => n + x.estimate_usd, 0).toFixed(2)), clips_dir: path.join(dir, "clips"), scenes: items };
