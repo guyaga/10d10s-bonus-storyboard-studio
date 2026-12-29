@@ -1,148 +1,60 @@
-# 🎬 Bonus: Storyboard Studio
+<p align="center">
+  <img src="cover.jpg" alt="Storyboard Studio" width="100%">
+</p>
 
-> **10 Days 10 Skills — course bonus**
-> A full video storyboard pipeline — from a one-line concept to a client-ready HTML/PDF deliverable.
+# Storyboard Studio
 
-![Cover](cover.jpg)
+A Claude Code skill that plans a video before you pay for it. It works on its own, and it's also the planning step of the video pack.
 
-Turn any video idea into a complete storyboard: hero character + props + locations + 5–15 scene images with **character consistency locked across every shot**, plus VEO 3.1 and Kling 3.0 prompts ready to paste into the real video models.
+## What it makes
+- **A script with dialogue** from your idea.
+- **A reference bank:** characters (made from a description, or cleaned up from your own photos), places, props and products, each as an approved picture on a clean background.
+- **One picture per scene**, built from the bank so faces, clothes and places stay the same.
+- **A video prompt per scene** for Seedance 2.6, Happy Wan or Kling 4.5, with the model recommended per scene if you didn't pick one.
+- **A local board** in your browser. For every scene it shows the bank pictures used, the scene picture, the dialogue, the main idea and the video prompt. **You can comment on any of them.** Comments are saved straight into your project folder, and Claude reads them and fixes things.
+- **Two approvals.** First the bank, then the whole board with its estimated video cost. After that it hands each scene to the video skill (`handoff.json`).
 
----
+## What you need
+- **Claude Code** and **Node.js 18+**. No npm packages. ffmpeg is optional (it makes the board lighter).
+- **One image key:**
+  - `GEMINI_API_KEY` for Nano Banana 3 (the default, about $0.04 a picture). Get it at [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+  - Or `OPENAI_API_KEY` for GPT Image 2.5 (about $0.06 a picture).
+- **Cost of a plan:** a 3-scene board with 3 bank items is 6 pictures, about **$0.25**. Video is paid later, only after approval 2, through the video skills.
+- For the video itself: the [AI video pack](https://github.com/guyaga/10d10s-day04-video-generation) and the model skills you use.
 
-## What you get from one run
-
-For every project, in a folder you specify:
-
-```
-<project>/
-├── SCRIPT.md                      # Scene table + tone + style bible
-├── SCENE_PROMPTS.md               # All VEO 3.1 + Kling 3.0 prompts
-├── STORYBOARD_PRESENTATION.html   # Swiss-design deliverable
-├── actors/hero_reference.png      # Hero portrait (locked reference)
-├── props/*.png                    # Props isolated on white
-├── locations/*.png                # Location establishing shots
-└── horizontal_16x9/scene_NN.png   # One image per shot
-```
-
-Open the HTML → `Ctrl+P` / `Cmd+P` → **Save as PDF**. Send to the client.
-
----
-
-## ⚠️ Prerequisite
-
-This bonus requires **Day 1 (Image Generation)** to be installed first, since it uses the same `GEMINI_API_KEY` environment variable. If you've finished Day 1, you already have everything you need.
-
-No separate API key. No separate billing.
-
----
-
-## 💰 Pricing
-
-A typical run (10 scenes, 3 props, 5 locations, 1 hero in 16:9 at 2K) costs **~$3–5** in Gemini 3 Pro API calls. Roughly:
-
-| Step | Images | Approx cost |
-|---|---|---|
-| Hero portrait | 1 × 2K | $0.24 |
-| Props | ~3 × 2K | $0.72 |
-| Locations | ~5 × 2K | $1.20 |
-| Scene images (16:9) | ~10 × 2K | $2.40 |
-| **Total** | **~19 images** | **~$4.50** |
-
-Add `~$2.40` if you also generate vertical 9:16 scene versions.
-
----
-
-## 🚀 Install
-
-Paste this prompt into Claude Code:
+## Install
+Paste this into Claude Code:
 
 ```
-Install the storyboard-studio skill from https://github.com/guyaga/10d10s-bonus-storyboard-studio and run `npm install @google/genai --prefix ~/.claude/skills/storyboard-studio` to install the SDK.
+Install the storyboard-studio skill from https://github.com/guyaga/10d10s-bonus-storyboard-studio into ~/.claude/skills/storyboard-studio (if the folder exists, run git pull there instead). It needs no npm packages. Check that GEMINI_API_KEY (or OPENAI_API_KEY) is set, and if not, help me put it in ~/.claude/skills/storyboard-studio/.env.
 ```
 
-Claude will clone the repo, install the SDK, and you're ready.
+> Installed the old version? `git pull` replaces it. The old `generate.mjs` and `@google/genai` are no longer used. Your old project folders are not touched.
 
----
+## First requests to try
+- "Storyboard a 20-second ad for my coffee shop: 3 scenes, vertical, someone orders and smiles."
+- "Make a reference bank of me from these two photos, then storyboard a 4-scene reel where I explain my product." (attach photos you're allowed to use)
+- "Plan a 30-second anime short with Kling: a girl on a rooftop at sunset. Show me the board."
+- "Read my comments on the board and fix them."
+- "The board is approved. Make scene 1 as a cheap draft."
 
-## ✏️ How to use it
+## How it works
+| Step | Command (`B=~/.claude/skills/storyboard-studio/board.mjs`) |
+|---|---|
+| Check the plan and costs | `node $B check <project>` |
+| Reference bank (then approval 1) | `node $B bank <project>`, then `node $B approve <project> bank "..."` |
+| Scene pictures | `node $B scenes <project>` |
+| Recommended model per scene | `node $B models <project> --apply` |
+| Board with comments | `node $B serve <project>` opens http://127.0.0.1:4173 |
+| Read and resolve comments | `node $B comments <project>`, `node $B resolve <project> <id> "..."` |
+| Approval 2 and hand-off | `node $B approve <project> video "..."`, `node $B handoff <project>` |
 
-Just ask Claude naturally. For example:
+Claude runs these for you. The project folder holds `project.json`, `bank/`, `scenes/`, `board/`, `comments.json` and `handoff.json`.
 
-> "Use storyboard-studio to plan a 45-second Instagram Reel about a baker opening her Jerusalem bakery at dawn. Auto mode. Save to ./bakery-reel/."
-
-Claude will:
-
-1. **Phase 0 — Intake (interactive).** Confirms your answers: duration, shot count (computed from duration / avg shot length), character description, tone, language. Creates a `brief.json`.
-2. **Phase 1 — Asset generation (autonomous).** Generates hero portrait on white, props on white, location establishing shots. All saved to their folders.
-3. **Phase 2 — Script.** Writes `SCRIPT.md` with scene table and style bible.
-4. **Phase 3 — Scene images.** Generates one image per shot, with the hero portrait + location + relevant props attached as reference images. This is what makes the character look the same in every shot.
-5. **Phase 4 — Prompts.** Writes `SCENE_PROMPTS.md` with VEO 3.1 (5-part formula) and Kling 3.0 (5-layer structure) prompts for every shot.
-6. **Phase 5 — Assembly.** Renders the Swiss-design HTML deliverable.
-
-End-to-end: ~15 minutes for a 10-shot storyboard.
-
----
-
-## 🎨 Three involvement modes
-
-| Mode | When to use | How it works |
-|---|---|---|
-| **Auto** | Starting from a concept, no assets yet | AI generates hero, props, locations. You confirm the brief, then it runs. |
-| **Guided** (default) | You have a logo, a product photo, or 1–2 reference images | Drop files into `<project>/inputs/`. Skill inventories them and generates only what's missing. |
-| **Reference** | You want to use ONLY your assets — no generation | Drop your hero photo + props + locations in `inputs/`. Skill composes scenes using only your images. |
-
----
-
-## 🧠 Why character consistency works
-
-The hard problem in AI storyboards is keeping the character's face the same across 10 different shots. This skill solves it three ways:
-
-1. **Hero portrait on white background** — generated once, locked as the character reference.
-2. **Verbatim description reuse** — the exact same text description is pasted into every scene prompt.
-3. **Reference image attachment** — the hero portrait is attached to every scene generation as a visual reference. Gemini matches the face, hair, clothing, proportions.
-
-Plus location + prop references per scene, so those stay consistent too.
-
----
-
-## 📄 PDF export
-
-The HTML template includes proper print CSS (`@media print`, `page-break-inside: avoid`, `@page { size: A4 }`).
-
-To export PDF: open the HTML in Chrome/Safari/Edge, press `Ctrl+P` / `Cmd+P`, choose **Save as PDF**. That's it. No puppeteer, no extra install.
-
----
-
-## 🔧 CLI (advanced)
-
-The skill ships a runner at `~/.claude/skills/storyboard-studio/generate.mjs`:
-
-```bash
-# Run a single phase (e.g. regenerate only the scenes after editing the script)
-node ~/.claude/skills/storyboard-studio/generate.mjs --project ./my-reel --phase scenes
-
-# Run everything from brief.json
-node ~/.claude/skills/storyboard-studio/generate.mjs --project ./my-reel --phase all
-```
-
-Phases: `hero` | `props` | `locations` | `scenes` | `assemble` | `all`.
-
----
-
-## 🛠️ Troubleshooting
-
+## Troubleshooting
 | Problem | Fix |
 |---|---|
-| `GEMINI_API_KEY not set` | Run Day 1 setup first |
-| `Cannot find module '@google/genai'` | `npm install @google/genai --prefix ~/.claude/skills/storyboard-studio` |
-| Character face drifts between scenes | Make sure the hero portrait is attached as a reference in every scene call — check `brief.json` `scenes[].refs` includes `actors/hero_reference.png` |
-| Scene generation fails with "fetch failed" | Transient Gemini network error — the skill retries 3× with 5-second backoff. If persistent, run just that scene: `--phase scenes` with the single scene in `brief.json` |
-| HTML looks broken in print | Open it in Chrome for best print rendering. Safari works too. |
-
----
-
-## 📚 Part of the 10 Days 10 Skills course
-
-Full course: https://bestguy.ai/course/10-days-10-skills
-
-Course hub (enrolled students): https://bestguy.ai/course/hub → **Bonuses** tab.
+| The board says "comments are off" | It was opened as a file. Ask Claude to run the board server and open the address it gives |
+| Port 4173 is busy | `serve <project> --port 4174` |
+| A face changes between scenes | Ask Claude to redo that scene with fewer bank items, or to redo the character |
+| "GEMINI_API_KEY is not set" | Put it in `~/.claude/skills/storyboard-studio/.env` (copy `.env.example`) |

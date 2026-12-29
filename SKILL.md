@@ -1,163 +1,99 @@
 ---
 name: storyboard-studio
-description: Create a complete video storyboard end-to-end — from a one-line concept to a Swiss-design HTML deliverable with cover, hero profile, props, locations, and 5–15 scene cards including VEO 3.1 and Kling 3.0 prompts per shot. The skill handles character/prop/location generation on white backgrounds, keeps the same character consistent across every scene by attaching the hero portrait as a reference image, writes scene-by-scene VEO and Kling prompts using proven formulas, and assembles a print-ready HTML you can export as PDF via browser print. Use when the user wants to plan or produce a video, reel, ad, or short film and needs a real deliverable — not just one-off images.
+description: Plan a video before paying for it. Turns an idea into a script with dialogue, a reference bank (characters made from text or cleaned up from the user's photos, places, props and products, each approved on a clean background), one picture per scene built from the bank, a video prompt per scene for Seedance 2.6, Happy Wan or Kling 4.5 (recommended per scene if not chosen), and a local board where the user comments on any part and the comments are saved for Claude to read. Two approvals (the bank, then the board) before any paid video, then hands off to the video skills. Use when the user wants a storyboard, shot list, pre-production or a plan for a video, reel, ad or short film, wants the same characters to stay consistent across scenes, or says "plan it first".
 allowed-tools: Read, Write, Edit, Bash, Glob, AskUserQuestion
 ---
 
 # Storyboard Studio
 
-Full video storyboard production pipeline — **one concept in, a client-ready storyboard out.**
+Idea → script and dialogue → reference bank → **approval 1** → scene pictures → video prompts → board with comments → **approval 2** → hand-off to video.
 
-Built on top of Gemini 3 Pro (image generation) and the VEO 3.1 + Kling 3.0 prompt formulas. Designed for non-coders who want to produce real video briefs.
-
----
-
-## What this skill produces
-
-For each project, in a folder the user specifies:
-
-```
-<project-folder>/
-├── SCRIPT.md                      # Scene table + 3-act arc + style bible
-├── SCENE_PROMPTS.md               # All VEO 3.1 + Kling 3.0 prompts, one section per scene
-├── STORYBOARD_PRESENTATION.html   # Swiss-design HTML with all visuals + prompts
-├── actors/hero_reference.png      # Hero portrait (locked reference)
-├── props/*.png                    # Props isolated on white
-├── locations/*.png                # Location establishing shots
-└── horizontal_16x9/scene_NN.png   # One scene image per shot
-```
-
-Open the HTML in any browser → `Ctrl+P` / `Cmd+P` → **Save as PDF**. That's the deliverable.
-
----
-
-## Prerequisites
-
-- `GEMINI_API_KEY` in env (install Day 1 / `nano-banano-pro` skill first — same key)
-- Node.js + `@google/genai` package installed in the skill folder
-- A project folder where assets will be saved
-
-Install SDK once:
+Everything lives in one `<project>/project.json`; `board.mjs` runs each step. No packages needed.
 ```bash
-npm install @google/genai --prefix ~/.claude/skills/storyboard-studio
+B=$HOME/.claude/skills/storyboard-studio/board.mjs
+node $B check <project>      # problems, costs, approvals, open comments (free)
 ```
+Pictures need one key: `GEMINI_API_KEY` for Nano Banana 3 (default, about $0.04 a picture) or `OPENAI_API_KEY` for GPT Image 2.5 (`"image_model": "gpt-image-2.5"`). Put it in the environment or in `.env` next to `board.mjs`. Never print a key.
 
----
+## 1. Idea → script and dialogue
+Ask in one message only what you can't work out: what the video must make people feel or do, where it runs (sets the shape: 9:16 reels, 16:9 YouTube), length, spoken language, what must appear (a real product, logo, a person's photo), and the video model if they care.
+Offer two or three one-line ideas and let the user pick. Test each: one clear turn, understandable with the sound off, every scene changes something.
+Write the `script` (all scenes, with the dialogue lines). Dialogue rules: at most about 8 words a line, one speaker at a time, name the speaker, language and delivery: `Dana (English, warm): "Just in time."`.
 
-## The run
-
-**Phase 0 — Intake (the only interactive phase).** Ask the user these questions in one compact pass:
-
-1. **Involvement mode:**
-   - `Auto` — AI generates hero, props, locations from scratch (default)
-   - `Guided` — user drops images into `<project>/inputs/` (photos, logos, products). AI inventories them and generates only what's missing.
-   - `Reference` — use ONLY uploaded inputs, generate nothing new
-2. **Project brief** — concept (1–2 sentences), client/brand, platform (IG Reel / YouTube / TikTok / film), duration in seconds, tone (funny / serious / inspirational / calm…), language (English / Hebrew / both).
-3. **Shot math** — default average shot length based on platform:
-   - Reel / TikTok: 4–5 sec
-   - YouTube Short: 5–6 sec
-   - Cinematic narrative: 6–8 sec
-   - Compute `shots = round(duration / avg_shot)`. Confirm with user.
-4. **Character(s)** — brief description (age, gender, look, costume, energy). If Guided/Reference, check `<project>/inputs/` for uploaded portraits.
-5. **Must-includes** — specific props, logos, locations, or beats the user insists on.
-6. **Output prefs** — aspect ratios (16:9 / 9:16 / both), PDF opt-in reminder (browser print), Excel opt-in (default no).
-
-Pause here for user confirmation. After that, run the rest autonomously.
-
-**Phase 1 — Asset generation.** In order:
-
-1. **Hero portrait** (`actors/hero_reference.png`). Full body, isolated on pure white, photorealistic, 85mm lens feel, 3:4 aspect, 2K. Use the exact character description from Phase 0 — this description will be reused verbatim in every scene prompt, so make it precise.
-2. **Props** — each isolated on pure white (`props/<name>.png`, 1:1, 2K). Generate only props the scenes need. If Guided mode, check `inputs/` first — only generate what's missing.
-3. **Locations** — establishing shots of each location (`locations/<name>.png`, 16:9, 2K). No people in these.
-
-If Reference mode, skip generation and just inventory `inputs/`.
-
-**Phase 2 — Script.** Write `SCRIPT.md` with:
-- Project meta (platform, duration, shots, tone, language)
-- Hero block (full description, reference path)
-- Props + Locations lists
-- Scene table (number, title, duration, location, action, camera, dialogue)
-- Three-act structure
-- Style bible (lighting, grading, film stock feel, lens feel)
-
-**Phase 3 — Scene images.** For each scene:
-- Compose prompt = hero description (verbatim) + scene action + location match + prop usage + style bible
-- Attach references as inline images: hero portrait + relevant location + relevant props
-- Generate at 16:9, 2K
-- If user opted in to vertical, also generate 9:16 using the horizontal as an additional reference
-
-Rate limit: 2-second delay between calls. Retry logic: 3 attempts with 5-second backoff.
-
-**Phase 4 — Prompts.** Write `SCENE_PROMPTS.md` with VEO 3.1 and Kling 3.0 prompts per scene.
-
-**VEO 3.1 formula** (5 parts):
+## 2. project.json
+```json
+{
+  "title": "The Last Loaf", "idea": "One sentence.", "language": "en", "aspect": "16:9", "resolution": "720p",
+  "style": "Soft morning light, 35mm film, warm browns, real textures.",
+  "image_model": "nano-banana-3",
+  "script": "Before dawn, Dana pushes the last loaf into the oven...\nDANA: \"Just in time.\"",
+  "assets": [
+    { "id": "dana", "kind": "character", "name": "Dana", "look": "Woman, about 65, short silver hair, blue linen apron over a white shirt, brown clogs." },
+    { "id": "me", "kind": "character", "name": "Me", "refs": ["inputs/me-1.jpg", "inputs/me-2.jpg"], "look": "Same clothes as the photos." },
+    { "id": "bakery", "kind": "place", "name": "The bakery", "look": "Small stone bakery, window on the left, long oak table, iron oven at the back." },
+    { "id": "soap", "kind": "product", "name": "The soap", "file": "inputs/soap.png" }
+  ],
+  "scenes": [
+    { "id": "s1", "title": "Before dawn", "seconds": 5, "uses": ["dana", "bakery"],
+      "main_idea": "The last day: she does the ritual one more time.",
+      "picture": "Dana slides the loaf into the glowing oven, seen from the end of the table.",
+      "camera": "slow push in", "dialogue": "", "video_model": "", "video_prompt": "" }
+  ]
+}
 ```
-[Cinematography] + [Subject — verbatim hero description] + [Action]
-+ [Context — location + time of day] + [Style & ambiance]
-+ SFX: ... + Ambient: ...
-```
+- `kind`: character, place, prop, product, logo. A logo or a real product uses its real `file` (used as is).
+- A character with `refs` is **cleaned up from the user's photos** onto a clean background sheet (front, side, face), keeping their face. Only photos of people who agreed; never make a real person do or say something that could pass as real footage.
+- A `look` is fixed facts only (age, build, hair, clothes, materials, colours). No mood, no action.
+- `uses` is in order and becomes `@Image1`, `@Image2` in the video prompt. 5 or fewer.
+- `main_idea`: what this scene must do, in one line. Required.
+- `end_picture` (optional): a last frame file; it makes Kling 4.5 the recommended model.
 
-**Kling 3.0 structure** (5 layers):
-```
-[Scene / environment]
-[Character A: full description] (character label consistent across all scenes)
-Shot 1 (0–Xs): [camera] [action + micro-motions]
-Shot 2 (X–Ys): [camera] [action + dialogue if any]
-Ambient: ... SFX: ...
-Style: ...
-Negative: no morphing clothes, stable facial features, no warped hands, [scene-specific]
-```
-
-**Phase 5 — Assembly.** Render `STORYBOARD_PRESENTATION.html` from the template at `templates/presentation.html` with substitutions for: project meta, hero, props/locations grid, and one scene card per shot containing the scene image + VEO/Kling prompts.
-
----
-
-## Production rules (the craft knowledge that makes output good)
-
-1. **Character description must be identical across every scene prompt.** Define once in Phase 0, store as a constant, paste verbatim. Any drift and the character face starts morphing.
-2. **Attach the hero portrait as a reference image** on every scene generation. Text alone isn't enough for consistency — Gemini needs the visual.
-3. **Also attach location + relevant props** as references per scene. The model anchors to them.
-4. **NIGHTTIME in CAPS** when the video is at night — repeat in every scene prompt. Same for GOLDEN HOUR, DAWN. Caps trigger stronger priors.
-5. **No ellipsis or em-dash in dialogue** — these cause garbled audio output in VEO. Use commas and periods.
-6. **Props on white backgrounds first.** Generate isolated props before scenes — makes them referenceable and consistent.
-7. **Negative prompts on Kling only** — include "no morphing clothes, stable facial features, no warped hands, no distorted objects" on every scene.
-8. **Micro-motions on Kling** — add breathing, blinking, fabric sway, steam, hair shifting. Prevents static lifeless output.
-9. **Describe humor/emotion through action**, not by telling the model "be funny/sad."
-10. **Rate limit Gemini** — 2-second delays between calls, 3-retry backoff on failures.
-
----
-
-## PDF export (no puppeteer dependency)
-
-The HTML template includes proper `@media print` CSS:
-- `page-break-inside: avoid` on scene cards
-- `@page { size: A4; margin: 0 }`
-- Hides dev-only elements
-
-Tell the user: **open the HTML in Chrome/Safari, press `Ctrl+P` / `Cmd+P`, choose "Save as PDF"**. That's the entire PDF workflow. No extra install.
-
----
-
-## CLI runner
-
-The skill ships a runner at `~/.claude/skills/storyboard-studio/generate.mjs`:
-
+## 3. Reference bank, then approval 1
+`node $B bank <project>` makes every bank item alone on a clean background (`--only dana --redo` to redo one). **Look at every picture yourself** (one contact sheet is fine) and redo what's wrong before showing it. Show the bank and wait. After a clear yes:
 ```bash
-node ~/.claude/skills/storyboard-studio/generate.mjs \
-  --project ./my-reel-storyboard \
-  --phase hero|props|locations|scenes|assemble|all
+node $B approve <project> bank "what the user said"
+```
+Only the user approves. If a bank picture or look changes later, the approval stops counting.
+
+## 4. Scene pictures
+`node $B scenes <project>` makes one picture per scene from the bank pictures it uses. Check every picture: same face and clothes as the bank, sizes next to objects, hands, the place matching its picture. Redo only what failed, after changing `picture` (the same words give the same mistake).
+
+## 5. Video model and prompt per scene
+`node $B models <project>` recommends a model per scene (`--apply` saves it into `video_model`):
+
+| Scene | Model | Prompt skill |
+|---|---|---|
+| Cinematic, product, action, camera moves | `seedance-2.6` (draft: `seedance-2.6-flash`) | `seedance-prompt-engineer` |
+| Someone speaks, dialogue, long one-take (up to 45 s) | `happy-wan` | `happy-wan` |
+| First frame to last frame, anime | `kling-4.5` | `kling-4-5` |
+
+If the user named a model, use it. Write each `video_prompt` with that model's skill open (it decides order, length and limits). If the skill isn't installed, use the short rules: the scene picture is the first frame, so describe **only what moves**, the camera and the sound; time ranges `0-3s: ...`; refer to bank items as `@Image1`...; dialogue as `Name (language, delivery): "line"`; sound on its own line.
+
+## 6. The board, comments, approval 2
+```bash
+node $B serve <project>      # writes board/index.html and serves it on http://127.0.0.1:4173 (--port to change)
+```
+Run it in the background and give the user the address. For every scene the board shows the bank pictures used, the scene picture, the main idea, the dialogue and the video prompt, plus the script and the bank. **Every block has a Comment button**; comments are saved right away to `<project>/comments.json`. Opened as a plain file, the page says comments are off and asks for the server.
+Look at the board yourself before sharing it (a screenshot, also at a narrow width).
+- Read comments: `node $B comments <project>` (or read `comments.json`). Each has `scene`/`asset`, `field` (`script`, `asset`, `refs`, `image`, `dialogue`, `idea`, `prompt`) and `text`.
+- Fix what they ask (edit project.json, redo pictures), then `node $B resolve <project> <id> "what changed"`. The board refreshes every 15 s and shows it as done.
+- Give the total estimate (bottom of the board) and wait for a clear yes. Approval 2 is refused while comments are open:
+```bash
+node $B approve <project> video "what the user said"
 ```
 
-Phases can run individually (for iteration on one asset without redoing everything) or `--phase all` for the full pipeline after Phase 0 intake is logged in `<project>/brief.json`.
+## 7. Hand-off to video
+`node $B handoff <project>` writes `<project>/handoff.json` and `prompts/<scene>.txt`: per scene the model, its skill and whether it's installed, seconds, resolution, aspect, start image (the scene picture), references with their `@Image` tags, prompt file and an estimate.
+Then open the installed model skill (or `fal-ai-video-generation`, the pack's front door, which runs any model) and go scene by scene: the video skill shows the live price, render **scene 1 alone first** as a cheap draft, then the rest. If the total goes above what was approved, stop and ask. Clips go to `<project>/clips/<scene id>.mp4`.
 
-See `README.md` for full CLI and usage examples.
+## Prices (planning only)
+Pictures: about $0.04 each with Nano Banana 3, $0.06 with GPT Image 2.5. Video, cheapest provider, per second: Seedance 2.6 720p ~$0.24, 2.6 Flash ~$0.08, Happy Wan 480p/720p/1080p $0.05/$0.10/$0.20, Kling 4.5 480p ~$0.05, 1080p ~$0.20. The video skill quotes the real price before anything is paid.
 
----
-
-## When this skill is the right tool
-
-- User wants a **real deliverable** — an HTML/PDF they can send to a client or a collaborator
-- User wants **consistent characters across scenes** — this is the hard thing, and the skill solves it with the hero-portrait reference approach
-- User wants **dual VEO + Kling prompts** ready to paste into the actual video models
-
-If they just want a single test image or a one-off video, use `nano-banano-pro` or `fal-ai-video-generation` directly instead.
+## Troubleshooting
+| Problem | Fix |
+|---|---|
+| "fix project.json first" | `check` lists each problem in plain words |
+| "the user hasn't approved the reference bank as it is now" | something in the bank changed after approval 1; show it again |
+| Port busy | `serve <project> --port 4174` |
+| Board says comments are off | it was opened as a file; run `serve` and open the address |
+| A face drifts between scenes | redo the scene with fewer `uses`, or redo the character sheet and approve again |

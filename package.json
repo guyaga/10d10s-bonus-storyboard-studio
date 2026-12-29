@@ -1,13 +1,9 @@
 {
-  "name": "10d10s-bonus-storyboard-studio",
-  "version": "1.0.0",
-  "description": "Claude Code skill for end-to-end video storyboard production — hero character + props + locations + scene images + VEO/Kling prompts + Swiss-design HTML deliverable. Course bonus for 10 Days 10 Skills.",
+  "name": "storyboard-studio",
+  "version": "2.0.0",
+  "description": "Claude Code skill: plan a video before paying for it - script, reference bank, scene pictures, video prompts per model, and a local board you can comment on.",
   "type": "module",
-  "bin": {
-    "storyboard-studio": "./generate.mjs"
-  },
-  "dependencies": {
-    "@google/genai": "^1.38.0"
-  },
+  "bin": { "storyboard-studio": "./board.mjs" },
+  "engines": { "node": ">=18" },
   "license": "MIT"
 }

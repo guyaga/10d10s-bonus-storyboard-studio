@@ -3,15 +3,13 @@ node_modules/
 .env.local
 *.log
 .DS_Store
-
-# Test/project output folders
-brief.json
-actors/
-props/
-locations/
-horizontal_16x9/
-vertical_9x16/
+# project output, if a project is made inside the skill folder by mistake
+project.json
+comments.json
+handoff.json
+bank/
+scenes/
+board/
+prompts/
+clips/
 inputs/
-SCRIPT.md
-SCENE_PROMPTS.md
-STORYBOARD_PRESENTATION.html
