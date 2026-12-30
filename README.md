@@ -18,6 +18,7 @@ A Claude Code skill that plans a video before you pay for it. It works on its ow
 - **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/10d10s-bonus-storyboard-studio ~/.claude/skills/storyboard-studio`
 
 ## What it makes
+- **Opening questions first.** Before anything is generated, Claude asks 4 to 6 short questions in one message: the goal and shape of the video, the cast (who, how many, how they look, invented or from your photos), the locations, the props and products, and the look. Each comes with a suggested answer, so "go with your picks" works. It waits for your answers, sums up the cast, places and props in a short list, and only then starts.
 - **A script with dialogue** from your idea.
 - **A reference bank:** characters (made from a description, or cleaned up from your own photos), places, props and products, each as an approved picture on a clean background.
 - **One picture per scene**, built from the bank so faces, clothes and places stay the same.
@@ -52,6 +53,7 @@ Install the storyboard-studio skill from https://github.com/guyaga/10d10s-bonus-
 ## How it works
 | Step | Command (`B=~/.claude/skills/storyboard-studio/board.mjs`) |
 |---|---|
+| Opening questions: cast, locations, props (nothing is generated yet) | Claude asks in one message and waits for your answers |
 | Check the plan and costs | `node $B check <project>` |
 | Reference bank (then approval 1) | `node $B bank <project>`, then `node $B approve <project> bank "..."` |
 | Scene pictures | `node $B scenes <project>` |

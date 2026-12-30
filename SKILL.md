@@ -1,12 +1,12 @@
 ---
 name: storyboard-studio
-description: Plan a video before paying for it. Turns an idea into a script with dialogue, a reference bank (characters made from text or cleaned up from the user's photos, places, props and products, each approved on a clean background), one picture per scene built from the bank, a video prompt per scene for Seedance 2.6, Happy Wan or Kling 4.5 (recommended per scene if not chosen), and a local board where the user comments on any part and the comments are saved for Claude to read. Two approvals (the bank, then the board) before any paid video, then hands off to the video skills. Use when the user wants a storyboard, shot list, pre-production or a plan for a video, reel, ad or short film, wants the same characters to stay consistent across scenes, or says "plan it first".
+description: Plan a video before paying for it. Starts with a short round of questions that pins down the cast, locations and props, then turns the idea into a script with dialogue, a reference bank (characters made from text or cleaned up from the user's photos, places, props and products, each approved on a clean background), one picture per scene built from the bank, a video prompt per scene for Seedance 2.6, Happy Wan or Kling 4.5 (recommended per scene if not chosen), and a local board where the user comments on any part and the comments are saved for Claude to read. Two approvals (the bank, then the board) before any paid video, then hands off to the video skills. Use when the user wants a storyboard, shot list, pre-production or a plan for a video, reel, ad or short film, wants the same characters to stay consistent across scenes, or says "plan it first".
 allowed-tools: Read, Write, Edit, Bash, Glob, AskUserQuestion
 ---
 
 # Storyboard Studio
 
-Idea → script and dialogue → reference bank → **approval 1** → scene pictures → video prompts → board with comments → **approval 2** → hand-off to video.
+**Opening questions** (cast, locations, props) → idea → script and dialogue → reference bank → **approval 1** → scene pictures → video prompts → board with comments → **approval 2** → hand-off to video.
 
 Everything lives in one `<project>/project.json`; `board.mjs` runs each step. No packages needed.
 ```bash
@@ -15,10 +15,24 @@ node $B check <project>      # problems, costs, approvals, open comments (free)
 ```
 Pictures need one key: `GEMINI_API_KEY` for Nano Banana 3 (default, about $0.04 a picture) or `OPENAI_API_KEY` for GPT Image 2.5 (`"image_model": "gpt-image-2.5"`). Put it in the environment or in `.env` next to `board.mjs`. Never print a key.
 
+## Step 0: questions (always first, before anything is generated)
+Every storyboard starts with one short round of questions that pins down the cast, the locations and the props. The bank is built from these answers, so a wrong guess here costs pictures later. Do not write `project.json`, run `bank` or make any picture before the user answers.
+
+If the project folder has an `EDIT-DOCTRINE.md` (from the `edit-director` skill's plan mode), read it first and don't ask again what it already answers. Skip any question the request already answers too.
+
+Ask 4 to 6 questions in **one message** (AskUserQuestion when available), each with a suggested answer so the user can reply "go with your picks":
+1. **Goal and shape:** what the video must make people feel or do, where it runs (9:16 reels, 16:9 YouTube), how long, and the spoken language.
+2. **Cast:** who is on screen and how many. For each one: age, build, hair, clothes. Invented, or a real person from photos (only people who agreed)?
+3. **Locations:** where it happens, how many places, time of day and light. Any real place photos to match?
+4. **Props and products:** the objects the story needs, and any real product, packaging or logo that must look exactly right (ask for the file).
+5. **Look and model:** realistic, film, anime, illustration; and the video model if they care (otherwise it is recommended per scene).
+6. **Must and must not** (optional): lines that must be said, anything that must not appear.
+
+Then **wait for the answers.** Reply with a short list: cast, locations, props and products, each in one line, plus anything you are still assuming. Fix what the user corrects, and only then continue to step 1. These lines become the `assets` in `project.json`.
+
 ## 1. Idea → script and dialogue
-If the project folder has an `EDIT-DOCTRINE.md` (from the `edit-director` skill's plan mode), read it first and build from it: its shot list becomes the scenes (one scene per shot), its ending and device are fixed, and its beats give each scene's `main_idea`. Don't ask again what it already answers.
-Ask in one message only what you can't work out: what the video must make people feel or do, where it runs (sets the shape: 9:16 reels, 16:9 YouTube), length, spoken language, what must appear (a real product, logo, a person's photo), and the video model if they care.
-Offer two or three one-line ideas and let the user pick. Test each: one clear turn, understandable with the sound off, every scene changes something.
+If an `EDIT-DOCTRINE.md` exists, build from it: its shot list becomes the scenes (one scene per shot), its ending and device are fixed, and its beats give each scene's `main_idea`.
+Using the answers from step 0, offer two or three one-line ideas and let the user pick. Test each: one clear turn, understandable with the sound off, every scene changes something.
 Write the `script` (all scenes, with the dialogue lines and the narration). Dialogue rules: at most about 8 words a line, one speaker at a time, name the speaker, language and delivery: `Dana (English, warm): "Just in time."`.
 
 ## 2. project.json
