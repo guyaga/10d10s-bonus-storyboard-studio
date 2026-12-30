@@ -15,6 +15,7 @@ A Claude Code skill that plans a video before you pay for it. It works on its ow
 - **Cost:** about $0.04 a picture with Nano Banana 3 ($0.06 with GPT Image 2.5); a 3-scene board with 3 bank items is about $0.25. Video is paid only after approval 2, and the video skill quotes the price first.
 - **Time:** a 3-scene board takes a few minutes of picture making, plus your two approvals (estimate).
 - **Works with:** the video pack (fal-ai-video-generation), seedance, happy-wan, kling, nano-banano-pro, gpt2-image, edit-director.
+- **Voice check:** before narration goes into the edit, the voice is heard back and compared with the script (the shared Sparta voice check): a table of written / heard / fix, retakes of only the failing lines, and fixes saved to your pronunciation list for next time. Uses your ElevenLabs key (Scribe) or your Gemini key, under $0.01 a film.
 - **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/10d10s-bonus-storyboard-studio ~/.claude/skills/storyboard-studio`
 
 ## What it makes
