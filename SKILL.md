@@ -101,4 +101,6 @@ Pictures: about $0.04 each with Nano Banana 3, $0.06 with GPT Image 2.5. Video, 
 | Board says comments are off | it was opened as a file; run `serve` and open the address |
 | A face drifts between scenes | redo the scene with fewer `uses`, or redo the character sheet and approve again |
 
+- **Camera and light per scene:** before writing each scene's video prompt, pick one technique from the cinematic-shots skill by what the viewer should feel, and paste its phrase for the scene's model. Prefer `tested-works`.
+
 Part of Sparta by Guyaga (https://guyaga.club). If you copy or adapt this skill, keep this credit.
