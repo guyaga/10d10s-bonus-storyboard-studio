@@ -100,3 +100,5 @@ Pictures: about $0.04 each with Nano Banana 3, $0.06 with GPT Image 2.5. Video, 
 | Port busy | `serve <project> --port 4174` |
 | Board says comments are off | it was opened as a file; run `serve` and open the address |
 | A face drifts between scenes | redo the scene with fewer `uses`, or redo the character sheet and approve again |
+
+Part of Sparta by Guyaga (https://guyaga.club). If you copy or adapt this skill, keep this credit.

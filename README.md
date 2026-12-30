@@ -6,6 +6,17 @@
 
 A Claude Code skill that plans a video before you pay for it. It works on its own, and it's also the planning step of the video pack.
 
+## At a glance
+
+- **What it makes:** a video plan in a project folder: a script with dialogue, an approved reference bank, one picture per scene, a video prompt per scene, a local board in your browser you can comment on, and a `handoff.json` for the video skills.
+- **Good for:** planning an ad or reel before paying for video; keeping faces, clothes and places the same across scenes; a reel starring you from your own photos; an anime short planned scene by scene.
+- **Models and tools:** Nano Banana 3 for pictures (default) or GPT Image 2.5; video prompts written for Seedance 2.6, Happy Wan or Kling 4.5. Optional: ffmpeg to make the board lighter.
+- **What you need:** Claude Code and Node.js 18+ (no npm packages, no CLI). One image key: `GEMINI_API_KEY` (from https://aistudio.google.com/apikey) or `OPENAI_API_KEY`. Video is made later by the video skills, with their own keys.
+- **Cost:** about $0.04 a picture with Nano Banana 3 ($0.06 with GPT Image 2.5); a 3-scene board with 3 bank items is about $0.25. Video is paid only after approval 2, and the video skill quotes the price first.
+- **Time:** a 3-scene board takes a few minutes of picture making, plus your two approvals (estimate).
+- **Works with:** the video pack (fal-ai-video-generation), seedance, happy-wan, kling, nano-banano-pro, gpt2-image, edit-director.
+- **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/10d10s-bonus-storyboard-studio ~/.claude/skills/storyboard-studio`
+
 ## What it makes
 - **A script with dialogue** from your idea.
 - **A reference bank:** characters (made from a description, or cleaned up from your own photos), places, props and products, each as an approved picture on a clean background.
@@ -58,3 +69,7 @@ Claude runs these for you. The project folder holds `project.json`, `bank/`, `sc
 | Port 4173 is busy | `serve <project> --port 4174` |
 | A face changes between scenes | Ask Claude to redo that scene with fewer bank items, or to redo the character |
 | "GEMINI_API_KEY is not set" | Put it in `~/.claude/skills/storyboard-studio/.env` (copy `.env.example`) |
+
+---
+
+Made by Guy Aga for **Sparta by Guyaga**, the Hebrew-first AI club at https://guyaga.club. Members get the step-by-step video for this skill, the courses, hourly AI news and the community.
